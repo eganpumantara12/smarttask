@@ -2,6 +2,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
+from sqlalchemy.orm import joinedload
 
 from app.database import SessionLocal
 from app.models import Task, User
@@ -13,10 +14,7 @@ scheduler = BackgroundScheduler()
 
 def _normalize_to_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
-        # Jika deadline di DB disimpan tanpa timezone dalam WITA (UTC+8), ubah ke UTC:
-        # Jika ternyata sudah UTC, hapus "- timedelta(hours=8)" di bawah ini.
-        wita = timezone(timedelta(hours=8))
-        return dt.replace(tzinfo=wita).astimezone(timezone.utc)
+        return dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)
 
 
@@ -26,7 +24,8 @@ def check_and_send_email_reminders() -> None:
         now = datetime.now(timezone.utc)
         pending_tasks = (
             db.query(Task)
-            .filter(Task.is_completed.is_(False), Task.email_reminded.is_(False))
+            .options(joinedload(Task.course))
+            .filter(Task.status != "done", Task.email_reminded.is_(False))
             .all()
         )
 
@@ -47,12 +46,16 @@ def check_and_send_email_reminders() -> None:
                 log.info("Reminder dilewati: user %s belum terverifikasi", user.email)
                 continue
 
-            lead_hours = getattr(user, "reminder_hours_before", None) or 3
+            lead_hours = getattr(user, "deadline_alert_hours", None)
+            if lead_hours is None:
+                lead_hours = 3
+            if lead_hours <= 0:
+                continue
+
             time_left = deadline_utc - now
 
             if timedelta(minutes=0) < time_left <= timedelta(hours=lead_hours):
-                course_obj = getattr(task, "course", None)
-                course_name = getattr(course_obj, "name", "-") if course_obj else "-"
+                course_name = getattr(task.course, "name", "-") if getattr(task, "course", None) else "-"
                 deadline_wita = deadline_utc.astimezone(timezone(timedelta(hours=8))).strftime(
                     "%d %b %Y, %H:%M WITA"
                 )
@@ -64,7 +67,7 @@ def check_and_send_email_reminders() -> None:
                     course_name=course_name,
                     deadline_str=deadline_wita,
                     hours_left=hours_left,
-                    user_name=getattr(user, "full_name", None) or getattr(user, "name", None),
+                    user_name=getattr(user, "name", None),
                 )
                 if sent:
                     task.email_reminded = True

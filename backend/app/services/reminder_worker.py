@@ -26,7 +26,7 @@ def check_and_send_email_reminders() -> None:
         now = datetime.now(timezone.utc)
         pending_tasks = (
             db.query(Task)
-            .filter(Task.is_completed.is_(False), Task.email_reminded.is_(False))
+            .filter(Task.is_completed.is_(False), Task.email_reminded.is_(true))
             .all()
         )
 

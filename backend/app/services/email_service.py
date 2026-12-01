@@ -151,18 +151,19 @@ def send_verification_otp(to_email: str, otp_code: str) -> bool:
     html_body, text_body = build_otp_email(otp_code=otp_code, expires_minutes=expires_minutes)
     return _send_email(to_email, subject, text_body, html_body=html_body)
 
-
-def send_task_reminder(
+def send_task_reminder_email(
     to_email: str,
-    user_name: str,
     task_title: str,
-    deadline_text: str,
-    course_name: str | None = None,
+    course_name: str,
+    deadline_str: str,
+    hours_left: int = 1,
+    user_name: str | None = None,
 ) -> bool:
-    subject = f"Pengingat Tugas SmartTask: {task_title}"
+    sisa_label = f" (sisa ±{hours_left} jam)" if hours_left > 0 else ""
+    subject = f"Pengingat Tugas SmartTask: {task_title}{sisa_label}"
     html_body, text_body = build_deadline_reminder_email(
         task_title=task_title,
         course_name=course_name or "Umum",
-        deadline_str=deadline_text,
+        deadline_str=deadline_str,
     )
     return _send_email(to_email, subject, text_body, html_body=html_body)

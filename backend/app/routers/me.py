@@ -46,7 +46,7 @@ def post_test_reminder(db: Session = Depends(get_db), user: User = Depends(get_c
         deadline_dt = task.deadline
         if deadline_dt.tzinfo is None:
             deadline_dt = deadline_dt.replace(tzinfo=wita)
-        deadline_wita_dt = deadline_dt.astimezone(wita)
+        deadline_wita_dt = deadline_dt.astimezone(timezone.utc)
         deadline_str = deadline_wita_dt.strftime("%d %b %Y, %H:%M WITA")
         course_obj = getattr(task, "course", None)
         course_name = getattr(course_obj, "name", None) or "Umum"

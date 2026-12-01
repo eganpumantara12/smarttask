@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
 from ..deps import get_current_user
@@ -37,7 +37,8 @@ def post_test_reminder(db: Session = Depends(get_db), user: User = Depends(get_c
     wita = timezone(timedelta(hours=8))
     task = (
         db.query(Task)
-        .filter(Task.user_id == user.id, Task.is_completed.is_(False))
+        .options(joinedload(Task.course))
+        .filter(Task.user_id == user.id, Task.status != "done")
         .order_by(Task.deadline.asc())
         .first()
     )
@@ -48,8 +49,7 @@ def post_test_reminder(db: Session = Depends(get_db), user: User = Depends(get_c
             deadline_dt = deadline_dt.replace(tzinfo=timezone.utc)
         deadline_wita_dt = deadline_dt.astimezone(wita)
         deadline_str = deadline_wita_dt.strftime("%d %b %Y, %H:%M WITA")
-        course_obj = getattr(task, "course", None)
-        course_name = getattr(course_obj, "name", None) or "Umum"
+        course_name = getattr(task.course, "name", None) or "Umum"
         task_title = task.title
         diff_hours = max(1, int((deadline_wita_dt - datetime.now(wita)).total_seconds() // 3600))
     else:
@@ -65,7 +65,7 @@ def post_test_reminder(db: Session = Depends(get_db), user: User = Depends(get_c
         course_name=course_name,
         deadline_str=deadline_str,
         hours_left=diff_hours,
-        user_name=getattr(user, "full_name", None) or getattr(user, "name", None),
+        user_name=getattr(user, "name", None),
     )
 
     if not sent:

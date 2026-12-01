@@ -17,6 +17,7 @@ export default function SettingsPage({ settings, onSaved, onTest, notify }) {
   const [perm, setPerm] = useState(notifPermission())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [testing, setTesting] = useState(false)
   useEffect(() => setForm(settings), [settings])
   if (!form) return <p className="muted center">Memuat…</p>
 
@@ -35,7 +36,24 @@ export default function SettingsPage({ settings, onSaved, onTest, notify }) {
     } catch (err) { setError(err.message) }
     setBusy(false)
   }
+
   const allow = async () => setPerm(await askNotifPermission())
+
+  const handleTestReminder = async () => {
+    setError('')
+    // 1. Jalankan tes notifikasi di web (toast, bunyi, notifikasi browser)
+    if (onTest) onTest()
+
+    // 2. Kirim tes pengingat ke email via backend
+    setTesting(true)
+    try {
+      const res = await Me.testReminder()
+      if (res?.message) notify(res.message)
+    } catch (err) {
+      setError(err.message || 'Notifikasi web muncul, tetapi gagal mengirim email tes.')
+    }
+    setTesting(false)
+  }
 
   return (
     <>
@@ -98,7 +116,9 @@ export default function SettingsPage({ settings, onSaved, onTest, notify }) {
         <ErrorNote>{error}</ErrorNote>
         <div className="modal-actions left">
           <button className="btn primary" disabled={busy || !dirty}>{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
-          <button type="button" className="btn" onClick={onTest}>Kirim tes pengingat</button>
+          <button type="button" className="btn" disabled={testing} onClick={handleTestReminder}>
+            {testing ? 'Mengirim tes…' : 'Kirim tes pengingat'}
+          </button>
         </div>
       </form>
     </>

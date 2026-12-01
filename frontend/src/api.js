@@ -75,6 +75,7 @@ export const Tasks = {
 export const Me = {
   settings: () => api('/me/settings'),
   saveSettings: (b) => api('/me/settings', { method: 'PUT', body: b }),
+  testReminder: () => api('/me/test-reminder', { method: 'POST' }),
 }
 export const Admin = {
   stats: () => api('/admin/stats'),

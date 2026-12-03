@@ -35,8 +35,9 @@ jobs:
           SECRET_KEY: "ci-secret-key-ci-secret-key-1234"
           ADMIN_EMAIL: "admin@test.id"
           ADMIN_PASSWORD: "adminpass123"
+          RESEND_API_KEY: "re_test_dummy_key_12345"
         run: python -m pytest -W ignore
-
+        
       - name: Build Docker image
         run: |
           if [ -f backend/Dockerfile ]; then

@@ -8,6 +8,9 @@ os.environ["ADMIN_PASSWORD"] = "adminpass123"
 os.environ.setdefault("RESEND_API_KEY", "re_test_dummy_key_12345")
 
 import pytest
+import starlette.status as _st
+if not hasattr(_st, "HTTP_422_UNPROCESSABLE_CONTENT") and hasattr(_st, "HTTP_422_UNPROCESSABLE_ENTITY"):
+    _st.HTTP_422_UNPROCESSABLE_CONTENT = _st.HTTP_422_UNPROCESSABLE_ENTITY
 from fastapi.testclient import TestClient
 
 from app.database import Base, SessionLocal, engine

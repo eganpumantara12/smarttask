@@ -29,11 +29,12 @@ jobs:
       - name: Run tests (pytest)
         working-directory: backend
         env:
+          PYTHONPATH: "."
           DATABASE_URL: "sqlite:///./test.db"
           SECRET_KEY: "ci-secret-key-ci-secret-key-1234"
           ADMIN_EMAIL: "admin@test.id"
           ADMIN_PASSWORD: "adminpass123"
-        run: pytest -W ignore
+        run: python -m pytest -W ignore
 
       - name: Build Docker image
         run: |
